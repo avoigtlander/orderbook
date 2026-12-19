@@ -10,16 +10,8 @@ using Order = Orderbook::Order;
 int main() {
 
     Orderbook book;
-    std::vector<Order> buy_orders;
-    std::vector<Order> sell_orders;
     std::string command;
-    int next_orderID = 1;
     std::cout << std::fixed << std::setprecision(2); // print fixed at 2 decimal place
-
-    // get the buy and sell orders from orderbook.txt
-
-
-
 
     while (std::cin >> command) {
 
@@ -29,7 +21,7 @@ int main() {
         }
         // checking the liquidity of the orderbook before placing a buy/sell order
         if (command == "orderbook" || command == "book") {
-            book.printBook(buy_orders, sell_orders);
+            book.printBook();
             continue;
         }
         if (command == "buy" || command == "sell") {
@@ -45,19 +37,23 @@ int main() {
             }
             
             if (command == "buy") {
-            incoming.ID = next_orderID;
-                next_orderID++;
-                book.buy_order(incoming, buy_orders, sell_orders);
+                book.buy_order(incoming);
                 continue;
             }
             //sell order
             else if (command == "sell") {
-                incoming.ID = next_orderID;
-                book.sell_order(incoming, buy_orders, sell_orders);
-                next_orderID++;
+                book.sell_order(incoming);
                 continue;
             }
 
+        }
+        if (command == "save" || command ==  "Save") {
+            book.saveBook();
+            continue;
+        }
+        if (command == "load" || command ==  "Load") {
+            book.loadBook("orderbook.txt");
+            continue;
         }
 
         else {

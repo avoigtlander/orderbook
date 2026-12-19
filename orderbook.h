@@ -6,11 +6,6 @@
 
 
 class Orderbook {
-
-    private:
-
-        std::ofstream orderbook;
-
     public:
 
         struct Order {
@@ -21,9 +16,18 @@ class Orderbook {
 
         //sort the books by price to get the proper bids and asks
         void sort_orders(std::vector<Order>& orders);
-        void buy_order(Order incoming, std::vector<Order>& buy_orders, std::vector<Order>& sell_orders);
-        void sell_order(Order incoming, std::vector<Order>& buy_orders, std::vector<Order>& sell_orders);
-        void printBook(std::vector<Order>& buy_orders, std::vector<Order>& sell_orders);
+        void buy_order(Order incoming);
+        void sell_order(Order incoming);
+        void printBook();
+        void loadBook(const std::string& filename);
+        void saveBook();
+
+    private:
+        std::vector<Order> buy_orders;
+        std::vector<Order> sell_orders;
+        int next_orderID = 1;
+
+    
 
 };
 

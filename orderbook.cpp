@@ -1,6 +1,9 @@
 #include "orderbook.h"
 #include <algorithm>
 #include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 
 
 
@@ -15,7 +18,9 @@ void Orderbook::sort_orders(std::vector<Order>& orders) {
     });
 }
 
-void Orderbook::buy_order(Order incoming, std::vector<Order>& buy_orders, std::vector<Order>& sell_orders) {
+void Orderbook::buy_order(Order incoming) {
+    incoming.ID = next_orderID;
+    next_orderID++;
        
     while (incoming.shares > 0 && !sell_orders.empty()) {
         
@@ -36,15 +41,12 @@ void Orderbook::buy_order(Order incoming, std::vector<Order>& buy_orders, std::v
                 std::cout << "Buy order filled: " << incoming.shares << " shares at $" << lowAsk.price << "\n";
                 incoming.shares = 0;
                 sell_orders.erase(sell_orders.begin() + index);
-                sort_orders(sell_orders);
-
             }
 
             //buy order is more shares than the first resting ask
             else if (incoming.shares > lowAsk.shares) {
                 incoming.shares -= lowAsk.shares;
                 sell_orders.erase(sell_orders.begin() + index);
-                sort_orders(sell_orders);
                 std::cout << "Buy order partially filled: " << lowAsk.shares << " shares at $" << lowAsk.price << "\n";
             }
 
@@ -70,7 +72,9 @@ void Orderbook::buy_order(Order incoming, std::vector<Order>& buy_orders, std::v
     
 }
 
-void Orderbook::sell_order(Order incoming, std::vector<Order>& buy_orders, std::vector<Order>& sell_orders) {
+void Orderbook::sell_order(Order incoming) {
+    incoming.ID = next_orderID;
+    next_orderID++;
 
     while (incoming.shares > 0 && !buy_orders.empty()) {
                 
@@ -85,7 +89,6 @@ void Orderbook::sell_order(Order incoming, std::vector<Order>& buy_orders, std::
                 std::cout << "Sell order filled: " << incoming.shares << " shares at $" << highBid.price << "\n";
                 incoming.shares = 0;
                 buy_orders.erase(buy_orders.begin());
-                sort_orders(buy_orders);
 
 
             }
@@ -93,7 +96,6 @@ void Orderbook::sell_order(Order incoming, std::vector<Order>& buy_orders, std::
             else if (incoming.shares > highBid.shares) {
                 incoming.shares -= highBid.shares;
                 buy_orders.erase(buy_orders.begin());
-                sort_orders(buy_orders);
                 std::cout << "Sell order partially filled: " << highBid.shares << " shares at $" << highBid.price << "\n";
             }
 
@@ -120,7 +122,7 @@ void Orderbook::sell_order(Order incoming, std::vector<Order>& buy_orders, std::
 
 }
 
-void Orderbook::printBook(std::vector<Order>& buy_orders, std::vector<Order>& sell_orders) {
+void Orderbook::printBook() {
     
     std::cout << "Printing the current open orderbook\n";
 
@@ -145,4 +147,84 @@ void Orderbook::printBook(std::vector<Order>& buy_orders, std::vector<Order>& se
         std::cout << "$" << order.price << "  |  " << order.shares << " shares (ID: " << order.ID <<")\n";
     }
     
+}
+
+void Orderbook::saveBook() {
+    std::ofstream file("orderbook.txt");
+    file << std::fixed << std::setprecision(2);
+
+    if (!file.is_open()) {
+        std::cerr << "Unable to open file\n";
+        return;
+    }
+    //sort in case
+    sort_orders(buy_orders);
+    sort_orders(sell_orders);
+
+    // load orders into the orderbook file
+
+    
+    for (Order order : sell_orders) {  
+        file << "SELL " << order.shares << " " << order.price << "\n";
+    }
+
+    for (Order order : buy_orders) {  
+        file << "BUY " << order.shares << " " << order.price << "\n";
+    }
+
+    file.close();
+    std::cout << "Saved book to orderbook.txt\n";
+}
+
+void Orderbook::loadBook(const std::string& filename) {
+    std::ifstream infile(filename);
+
+    if (!infile) {
+        std::cerr << "Unable to open file\n";
+        return;
+    }
+
+    //clearing the current book to load fresh
+    buy_orders.clear();
+    sell_orders.clear();
+    next_orderID = 1;
+
+    std::string line;
+    while (std::getline(infile, line)) {
+
+        std::stringstream ss(line);
+        Order order;
+        std::string type;
+
+        if (!(ss >> type >> order.shares >> order.price)) {
+            continue;
+        }
+
+        if (order.shares <= 0 || order.price <= 0) {
+            continue;
+        }
+
+        if (type == "BUY") {
+            order.ID = next_orderID;
+            next_orderID++;
+            buy_orders.push_back(order);
+        }
+
+        else if (type == "SELL") {
+            order.ID = next_orderID;
+            next_orderID++;
+            sell_orders.push_back(order);
+        }
+
+        else {
+            continue;
+        }
+
+    }
+    sort_orders(buy_orders);
+    sort_orders(sell_orders);
+    
+    infile.close();
+    
+
 }
